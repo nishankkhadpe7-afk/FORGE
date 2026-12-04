@@ -1,0 +1,15 @@
+{"illustrative":true,"nodes":[
+{"id":"cart","label":"cart","kind":"module","file":"cart/__init__.py","centrality":0.30},
+{"id":"cart.models","label":"models","kind":"module","file":"cart/models.py","centrality":0.25},
+{"id":"cart.models.Cart","label":"Cart","kind":"class","file":"cart/models.py","centrality":0.22},
+{"id":"cart.models.Cart.total","label":"Cart.total","kind":"function","file":"cart/models.py","centrality":0.12},
+{"id":"cart.pricing","label":"pricing","kind":"module","file":"cart/pricing.py","centrality":0.18},
+{"id":"cart.pricing.apply_tax","label":"apply_tax","kind":"function","file":"cart/pricing.py","centrality":0.09},
+{"id":"cart.inventory","label":"inventory","kind":"module","file":"cart/inventory.py","centrality":0.14}],
+"edges":[
+{"source":"cart","target":"cart.models","kind":"imports"},
+{"source":"cart.models","target":"cart.models.Cart","kind":"contains"},
+{"source":"cart.models.Cart","target":"cart.models.Cart.total","kind":"contains"},
+{"source":"cart.models.Cart.total","target":"cart.pricing.apply_tax","kind":"calls"},
+{"source":"cart.pricing","target":"cart.pricing.apply_tax","kind":"contains"},
+{"source":"cart.models","target":"cart.inventory","kind":"imports"}]}

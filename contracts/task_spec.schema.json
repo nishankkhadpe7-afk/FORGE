@@ -1,0 +1,65 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "forge/task_spec/v1",
+  "title": "FORGE Task Spec",
+  "type": "object",
+  "required": ["task_id", "title", "origin", "category", "base_commit", "summary", "interface", "requirements", "constraints", "ambiguity_flags"],
+  "additionalProperties": false,
+  "properties": {
+    "task_id": { "type": "string" },
+    "title": { "type": "string", "minLength": 5 },
+    "origin": { "enum": ["synthetic", "historical"] },
+    "category": { "type": "string", "description": "e.g. validation, filtering, pricing_rule, state_management, api_extension" },
+    "base_commit": { "type": "string" },
+    "summary": { "type": "string", "description": "Natural-language feature description shown to the solver" },
+    "target_modules": { "type": "array", "items": { "type": "string" } },
+    "interface": {
+      "type": "object",
+      "required": ["symbols"],
+      "properties": {
+        "symbols": {
+          "type": "array", "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["kind", "module", "name", "signature"],
+            "properties": {
+              "kind": { "enum": ["function", "method", "class", "route"] },
+              "module": { "type": "string", "description": "import path, e.g. cart.discounts" },
+              "name": { "type": "string" },
+              "signature": { "type": "string", "description": "e.g. apply_discount(total: Decimal, percentage: Decimal) -> Decimal" },
+              "raises": { "type": "array", "items": { "type": "string" } },
+              "doc": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    "requirements": {
+      "type": "array", "minItems": 2,
+      "items": {
+        "type": "object",
+        "required": ["id", "behavior", "acceptance"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^R[0-9]+$" },
+          "behavior": { "type": "string" },
+          "acceptance": { "type": "string", "description": "Concrete, testable condition with example input/output" }
+        }
+      }
+    },
+    "constraints": {
+      "type": "object",
+      "properties": {
+        "allowed_paths": { "type": "array", "items": { "type": "string" } },
+        "protected_paths": { "type": "array", "items": { "type": "string" } },
+        "no_new_dependencies": { "type": "boolean" }
+      }
+    },
+    "ambiguity_flags": {
+      "type": "array",
+      "items": { "type": "object", "required": ["id", "question", "resolved"],
+        "properties": { "id": {"type":"string"}, "question": {"type":"string"}, "resolved": {"type":"boolean"}, "resolution": {"type":"string"} } }
+    },
+    "required_capabilities": { "type": "array", "items": { "type": "string" } },
+    "edge_cases": { "type": "array", "items": { "type": "string" } }
+  }
+}

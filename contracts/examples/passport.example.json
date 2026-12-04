@@ -1,0 +1,27 @@
+{
+  "schema_version": "1.0", "task_id": "task_001", "illustrative": true,
+  "status": "validated", "verification_level": "validated", "origin": "synthetic",
+  "repository": {"name": "demo-cart", "base_commit": "a1b2c3d", "source": "demo_repos/demo-cart"},
+  "specification": {"version": 1, "requirement_count": 5, "interface_symbols": 1, "unresolved_ambiguity_flags": 0},
+  "gates": [
+    {"id":"G01","status":"pass","detail":"Spec schema valid"},{"id":"G02","status":"pass","detail":"1 symbol"},
+    {"id":"G03","status":"pass","detail":"0 unresolved"},{"id":"G04","status":"pass","detail":"a1b2c3d"},
+    {"id":"G05","status":"pass","detail":"Reference applies"},{"id":"G06","status":"pass","detail":"9/9"},
+    {"id":"G07","status":"pass","detail":"9/9 fail on base"},{"id":"G08","status":"pass","detail":"24/24"},
+    {"id":"G09","status":"pass","detail":"12/14 = 85.7%"},{"id":"G10","status":"pass","detail":"3/3 rejected"},
+    {"id":"G11","status":"pass","detail":"5/5 consistent"},{"id":"G12","status":"pass","detail":"max sim 0.41"},
+    {"id":"G13","status":"pass","detail":"export ok"}],
+  "validation": {"baseline_feature_tests_failed": true, "baseline_failure_kind": "import_or_attribute", "reference_feature_pass": true,
+    "reference_regression_pass": true, "regression_tests_total": 24, "feature_tests_total": 9,
+    "requirement_coverage": {"R1": 2, "R2": 2, "R3": 2, "R4": 2, "R5": 1},
+    "stub_attacks": [{"kind":"return_none","rejected":true},{"kind":"raise_not_implemented","rejected":true},{"kind":"return_input","rejected":true}],
+    "repeat_runs": 5, "inconsistent_runs": 0},
+  "mutation": {"eligible": 14, "killed": 12, "survived": 2, "invalid": 2, "equivalent_suspected": 0, "score": 0.857, "threshold": 0.8, "min_eligible": 10},
+  "independent_verification": {"status": "not_run", "solver_model": null, "different_model_family": null, "hidden_tests_passed": null, "hidden_tests_total": null},
+  "models": {"creator": "gpt-x", "developer": "gpt-x", "tester": "gemini-x", "solver": null},
+  "quality": {"difficulty_method": "heuristic", "difficulty_score": 0.42, "difficulty_features": {"files_touched": 1, "requirements": 5, "patch_loc": 38, "edge_cases": 4}, "max_similarity": 0.41, "nearest_task_id": null, "capability_tags": ["feature_implementation","boundary_reasoning","input_validation"]},
+  "history": {"repair_attempts": 0, "disagreements": [], "reject_reasons": [], "llm_cost_usd": 0.083, "runtime_s": 127.4},
+  "integrity": {"spec_sha256": "3f1c…", "reference_sha256": "9ab0…", "hidden_tests_sha256": "c77e…", "visible_tests_sha256": "1d2e…"},
+  "environment": {"isolation": "docker", "python": "3.11", "image": "forge-runner:py311"},
+  "created_at": "2026-12-04T10:07:07Z"
+}

@@ -1,0 +1,61 @@
+import pytest
+
+from forge import runner
+
+
+@pytest.fixture
+def repo(tmp_path, monkeypatch):
+    monkeypatch.setattr(runner, "docker_available", lambda: False)
+    (tmp_path / "test_base.py").write_text("def test_baseline():\n    assert True\n", encoding="utf-8")
+    (tmp_path / "cart").mkdir()
+    (tmp_path / "cart" / "__init__.py").touch()
+    return tmp_path
+
+
+def test_pass_and_copy(repo):
+    result = runner.run_tests(repo, extra_tests={"test_extra.py": "def test_extra():\n    assert True\n"})
+    assert result.passed
+    assert len(result.cases) == 2
+    assert result.isolation == "none"
+    assert not (repo / "test_extra.py").exists()
+
+
+def test_patch_selected_test(repo):
+    patch = """--- a/test_base.py
++++ b/test_base.py
+@@ -1,2 +1,2 @@
+ def test_baseline():
+-    assert True
++    assert False
+"""
+    result = runner.run_tests(repo, patch=patch, select="test_base.py::test_baseline")
+    assert result.failure_kind == "assertion"
+    assert "assert True" in (repo / "test_base.py").read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize("module,symbols,kind", [
+    ("cart.discounts", ("cart.discounts",), "import_or_attribute"),
+    ("unknown_dependency", ("cart.discounts",), "infra_error"),
+])
+def test_collection_import(repo, module, symbols, kind):
+    result = runner.run_tests(
+        repo, extra_tests={"test_feature.py": f"import {module}\n"}, contract_symbols=symbols,
+    )
+    assert result.failure_kind == kind
+
+
+def test_escaping_path_is_rejected(repo):
+    assert runner.run_tests(repo, extra_tests={"../escaped.py": ""}).failure_kind == "infra_error"
+
+
+def test_timeout(repo):
+    result = runner.run_tests(repo, timeout=0.1, extra_tests={
+        "test_slow.py": "import time\ndef test_slow():\n    time.sleep(10)\n",
+    })
+    assert result.failure_kind == "infra_error"
+
+def test_coverage_maps_only_requested_executed_lines(repo):
+    (repo / "stock.py").write_text("def check():\n    return 1\n", encoding="utf-8")
+    result = runner.run_tests(repo, select="test_stock.py", coverage_lines={"stock.py:2", "stock.py:3"},
+                              extra_tests={"test_stock.py": "from stock import check\ndef test_r1_example():\n    assert check() == 1\n"})
+    assert result.passed and result.line_coverage == {"stock.py:2": ["R1"]}

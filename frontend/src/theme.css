@@ -1,0 +1,110 @@
+/* FORGE design tokens. Two moods of one forge:
+   dark  = "Night shift"  — graphite floor, ember heat.
+   light = "Daylight"     — kiln-fired paper, ink, ember stamp. */
+:root,
+[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: 15 17 21;
+  --surface: 23 26 33;
+  --surface-2: 26 30 38;
+  --elevated: 29 33 42;
+  --border: 38 43 54;
+  --border-strong: 51 58 72;
+  --text: 230 233 239;
+  --muted: 148 155 168;
+  --dim: 100 108 122;
+  --pending: 63 70 84;
+  --skip: 100 116 139;
+  --ember: 255 122 26;
+  --ember-hover: 255 143 61;
+  --ember-ink: 15 17 21;          /* text on ember fills */
+  --ember-tint: 38 26 18;
+  --pass: 34 197 94;
+  --pass-2: 74 222 128;
+  --pass-tint: 19 38 27;
+  --fail: 239 68 68;
+  --info: 59 130 246;
+  --info-2: 96 165 250;
+  --info-tint: 22 32 51;
+  --quar: 245 158 11;
+  --quar-text: 252 211 77;
+  --steel-surface: 26 32 41;
+  --steel-elevated: 32 39 51;
+  --steel-text: 203 213 225;
+  --ash-surface: 20 22 26;
+  --ash-muted: 82 88 102;
+  --ash-dim: 122 130 145;
+  --g-950: 10 12 15;
+  --g-900: 15 17 21;
+  --g-850: 19 22 28;
+  --g-800: 23 26 33;
+  --g-750: 28 32 41;
+  --g-700: 34 39 50;
+  --g-600: 46 52 66;
+  --g-500: 63 70 84;
+  --g-400: 100 108 122;
+  --g-300: 148 155 168;
+  --g-200: 196 201 210;
+  --g-100: 230 233 239;
+  --shadow-card: 0 10px 30px -14px rgb(0 0 0 / 0.7);
+  --grain-opacity: 0.035;
+  --heat: radial-gradient(1200px 520px at 50% -180px, rgb(255 122 26 / 0.10), transparent 70%);
+}
+
+[data-theme='light'] {
+  color-scheme: light;
+  --bg: 244 239 230;          /* kiln paper */
+  --surface: 251 248 242;
+  --surface-2: 247 243 235;
+  --elevated: 255 255 255;
+  --border: 226 218 204;
+  --border-strong: 209 198 180;
+  --text: 28 26 23;           /* ink */
+  --muted: 104 97 87;
+  --dim: 140 132 120;
+  --pending: 212 204 190;
+  --skip: 148 140 128;
+  --ember: 214 88 0;          /* deeper ember: AA on paper */
+  --ember-hover: 232 101 10;
+  --ember-ink: 255 250 243;
+  --ember-tint: 253 235 218;
+  --pass: 21 128 61;
+  --pass-2: 22 163 74;
+  --pass-tint: 225 243 230;
+  --fail: 198 40 40;
+  --info: 37 99 235;
+  --info-2: 59 130 246;
+  --info-tint: 224 234 252;
+  --quar: 180 110 0;
+  --quar-text: 146 88 0;
+  --steel-surface: 236 238 242;
+  --steel-elevated: 245 246 249;
+  --steel-text: 51 65 85;
+  --ash-surface: 236 232 225;
+  --ash-muted: 170 162 150;
+  --ash-dim: 128 120 108;
+  --g-950: 236 230 218;
+  --g-900: 244 239 230;
+  --g-850: 240 234 223;
+  --g-800: 251 248 242;
+  --g-750: 243 237 226;
+  --g-700: 231 224 211;
+  --g-600: 214 205 189;
+  --g-500: 185 174 155;
+  --g-400: 140 132 120;
+  --g-300: 104 97 87;
+  --g-200: 66 61 54;
+  --g-100: 28 26 23;
+  --shadow-card: 0 10px 28px -16px rgb(60 40 20 / 0.28);
+  --grain-opacity: 0.05;
+  --heat: radial-gradient(1200px 520px at 50% -200px, rgb(214 88 0 / 0.08), transparent 70%);
+}
+
+/* The theme switch replays the logo: an ember disc wipes the new mode in. */
+::view-transition-old(root),
+::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+::view-transition-new(root) { animation: forge-reveal 620ms cubic-bezier(.7,0,.2,1) both; }
+@keyframes forge-reveal {
+  from { clip-path: circle(0 at var(--vt-x, 50%) var(--vt-y, 0%)); }
+  to   { clip-path: circle(150vmax at var(--vt-x, 50%) var(--vt-y, 0%)); }
+}

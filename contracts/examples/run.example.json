@@ -1,0 +1,1 @@
+{"id":"run_001","repo_id":"repo_demo","status":"running","n_candidates":5,"counts":{"validated":1,"independently_verified":0,"rejected":1,"quarantined":0,"in_progress":3},"started_at":"2026-12-04T10:05:00Z","finished_at":null,"illustrative":true}

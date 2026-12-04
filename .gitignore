@@ -1,0 +1,37 @@
+# secrets
+.env
+**/.env
+!**/.env.example
+# dependencies / builds
+node_modules/
+frontend/dist/
+*.tsbuildinfo
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+*.egg-info/
+# runtime data (recorded demo bundles are copied to demo/recorded-runs/)
+backend/data/
+# transport artifact
+docs/ui/fe_patch.tgz
+
+# Local configuration, credentials and logs
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.log
+# Local tools and OS metadata
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+.DS_Store
+Thumbs.db
+Desktop.ini
+# Local team correspondence
+/comms/TO_*.md
+/comms/STATUS.md

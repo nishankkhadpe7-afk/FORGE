@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "forge"
+version = "0.1.0"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi", "uvicorn", "pydantic>=2", "litellm", "jsonschema",
+    "networkx", "scipy", "scikit-learn>=1.2", "typer", "python-dotenv", "pytest",
+]
+
+[project.scripts]
+forge = "forge.cli:app"
+
+[tool.setuptools.packages.find]
+include = ["forge*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

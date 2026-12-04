@@ -1,0 +1,16 @@
+{"seq":1,"ts":"2026-12-04T10:05:00Z","run_id":"run_001","task_id":null,"stage":"propose","kind":"started","gate":null,"message":"Proposing 5 candidate features"}
+{"seq":2,"ts":"2026-12-04T10:05:09Z","run_id":"run_001","task_id":"task_001","stage":"spec","kind":"passed","gate":"G01","message":"Spec schema valid"}
+{"seq":3,"ts":"2026-12-04T10:05:09Z","run_id":"run_001","task_id":"task_001","stage":"spec","kind":"passed","gate":"G02","message":"Interface contract: 1 symbol"}
+{"seq":4,"ts":"2026-12-04T10:05:10Z","run_id":"run_001","task_id":"task_001","stage":"spec","kind":"passed","gate":"G03","message":"0 unresolved ambiguity flags"}
+{"seq":5,"ts":"2026-12-04T10:05:10Z","run_id":"run_001","task_id":"task_001","stage":"spec","kind":"passed","gate":"G04","message":"Base commit a1b2c3d"}
+{"seq":6,"ts":"2026-12-04T10:05:31Z","run_id":"run_001","task_id":"task_001","stage":"implement","kind":"passed","gate":"G05","message":"Reference applied and imports cleanly"}
+{"seq":7,"ts":"2026-12-04T10:05:52Z","run_id":"run_001","task_id":"task_001","stage":"tests","kind":"info","gate":null,"message":"Tester generated 9 feature tests from spec only"}
+{"seq":8,"ts":"2026-12-04T10:05:58Z","run_id":"run_001","task_id":"task_001","stage":"verify","kind":"passed","gate":"G06","message":"9/9 feature tests pass on reference"}
+{"seq":9,"ts":"2026-12-04T10:06:01Z","run_id":"run_001","task_id":"task_001","stage":"verify","kind":"passed","gate":"G07","message":"9/9 fail on original repo (ImportError/AssertionError, no infra errors)"}
+{"seq":10,"ts":"2026-12-04T10:06:04Z","run_id":"run_001","task_id":"task_001","stage":"verify","kind":"passed","gate":"G08","message":"24/24 regression tests pass"}
+{"seq":11,"ts":"2026-12-04T10:06:40Z","run_id":"run_001","task_id":"task_001","stage":"mutate","kind":"passed","gate":"G09","message":"Mutation score 12/14 = 85.7% (2 invalid excluded)"}
+{"seq":12,"ts":"2026-12-04T10:06:44Z","run_id":"run_001","task_id":"task_001","stage":"mutate","kind":"passed","gate":"G10","message":"3/3 stub attacks rejected"}
+{"seq":13,"ts":"2026-12-04T10:07:05Z","run_id":"run_001","task_id":"task_001","stage":"stability","kind":"passed","gate":"G11","message":"5/5 runs consistent"}
+{"seq":14,"ts":"2026-12-04T10:07:06Z","run_id":"run_001","task_id":"task_001","stage":"dedupe","kind":"passed","gate":"G12","message":"Max similarity 0.41 (threshold 0.85)"}
+{"seq":15,"ts":"2026-12-04T10:07:07Z","run_id":"run_001","task_id":"task_001","stage":"export","kind":"passed","gate":"G13","message":"Package exported"}
+{"seq":16,"ts":"2026-12-04T10:07:07Z","run_id":"run_001","task_id":"task_002","stage":"verify","kind":"failed","gate":"G07","message":"Feature tests already pass on original repo — feature exists; rejected"}

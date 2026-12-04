@@ -1,0 +1,251 @@
+{
+ "illustrative": true,
+ "id": "task_001",
+ "run_id": "run_001",
+ "title": "Conditional percentage discount",
+ "origin": "synthetic",
+ "category": "pricing_rule",
+ "status": "validated",
+ "difficulty": 0.42,
+ "mutation_score": 0.857,
+ "gates": [
+  {
+   "id": "G01",
+   "status": "pass",
+   "detail": "Spec schema valid"
+  },
+  {
+   "id": "G02",
+   "status": "pass",
+   "detail": "1 symbol"
+  },
+  {
+   "id": "G03",
+   "status": "pass",
+   "detail": "0 unresolved"
+  },
+  {
+   "id": "G04",
+   "status": "pass",
+   "detail": "a1b2c3d"
+  },
+  {
+   "id": "G05",
+   "status": "pass",
+   "detail": "Reference applies"
+  },
+  {
+   "id": "G06",
+   "status": "pass",
+   "detail": "9/9"
+  },
+  {
+   "id": "G07",
+   "status": "pass",
+   "detail": "9/9 fail on base"
+  },
+  {
+   "id": "G08",
+   "status": "pass",
+   "detail": "24/24"
+  },
+  {
+   "id": "G09",
+   "status": "pass",
+   "detail": "12/14 = 85.7%"
+  },
+  {
+   "id": "G10",
+   "status": "pass",
+   "detail": "3/3 rejected"
+  },
+  {
+   "id": "G11",
+   "status": "pass",
+   "detail": "5/5 consistent"
+  },
+  {
+   "id": "G12",
+   "status": "pass",
+   "detail": "max sim 0.41"
+  },
+  {
+   "id": "G13",
+   "status": "pass",
+   "detail": "export ok"
+  }
+ ],
+ "spec": {
+  "task_id": "task_001",
+  "title": "Conditional percentage discount",
+  "origin": "synthetic",
+  "category": "pricing_rule",
+  "base_commit": "a1b2c3d",
+  "summary": "Add a function that applies a percentage discount to a cart total only when the total meets a minimum threshold.",
+  "target_modules": [
+   "cart.discounts"
+  ],
+  "interface": {
+   "symbols": [
+    {
+     "kind": "function",
+     "module": "cart.discounts",
+     "name": "apply_discount",
+     "signature": "apply_discount(total: Decimal, percentage: Decimal, minimum_total: Decimal) -> Decimal",
+     "raises": [
+      "ValueError"
+     ]
+    }
+   ]
+  },
+  "requirements": [
+   {
+    "id": "R1",
+    "behavior": "Apply percentage discount when total >= minimum_total",
+    "acceptance": "apply_discount(Decimal('200'), Decimal('10'), Decimal('100')) == Decimal('180.00')"
+   },
+   {
+    "id": "R2",
+    "behavior": "Reject negative monetary values",
+    "acceptance": "total < 0 or minimum_total < 0 raises ValueError"
+   },
+   {
+    "id": "R3",
+    "behavior": "Return total unchanged below threshold",
+    "acceptance": "apply_discount(Decimal('50'), Decimal('10'), Decimal('100')) == Decimal('50.00')"
+   },
+   {
+    "id": "R4",
+    "behavior": "Reject percentage outside [0, 100]",
+    "acceptance": "percentage = 101 raises ValueError"
+   },
+   {
+    "id": "R5",
+    "behavior": "Round to 2 decimals, ROUND_HALF_UP",
+    "acceptance": "apply_discount(Decimal('10.005'), Decimal('0'), Decimal('0')) == Decimal('10.01')"
+   }
+  ],
+  "constraints": {
+   "allowed_paths": [
+    "cart/discounts.py"
+   ],
+   "protected_paths": [
+    "tests/"
+   ],
+   "no_new_dependencies": true
+  },
+  "ambiguity_flags": [],
+  "required_capabilities": [
+   "feature_implementation",
+   "boundary_reasoning",
+   "input_validation"
+  ],
+  "edge_cases": [
+   "total == minimum_total",
+   "percentage 0",
+   "percentage 100",
+   "half-cent rounding"
+  ]
+ },
+ "visible_tests": "from decimal import Decimal\nfrom cart.discounts import apply_discount\n\ndef test_r1_example():\n    assert apply_discount(Decimal('200'), Decimal('10'), Decimal('100')) == Decimal('180.00')\n",
+ "reference_patch": null,
+ "mutants": [
+  {
+   "id": "m01",
+   "operator": "ComparisonFlip",
+   "location": "cart/discounts.py:14",
+   "status": "killed"
+  },
+  {
+   "id": "m02",
+   "operator": "BoundaryShift",
+   "location": "cart/discounts.py:14",
+   "status": "survived"
+  },
+  {
+   "id": "m03",
+   "operator": "RemoveRaise",
+   "location": "cart/discounts.py:9",
+   "status": "killed"
+  },
+  {
+   "id": "m04",
+   "operator": "ReturnConstant",
+   "location": "cart/discounts.py:18",
+   "status": "killed"
+  },
+  {
+   "id": "m05",
+   "operator": "ArithSwap",
+   "location": "cart/discounts.py:16",
+   "status": "killed"
+  },
+  {
+   "id": "m06",
+   "operator": "BoolNegate",
+   "location": "cart/discounts.py:11",
+   "status": "killed"
+  },
+  {
+   "id": "m07",
+   "operator": "RemoveBranch",
+   "location": "cart/discounts.py:13",
+   "status": "killed"
+  },
+  {
+   "id": "m08",
+   "operator": "BoundaryShift",
+   "location": "cart/discounts.py:11",
+   "status": "killed"
+  },
+  {
+   "id": "m09",
+   "operator": "ComparisonFlip",
+   "location": "cart/discounts.py:9",
+   "status": "killed"
+  },
+  {
+   "id": "m10",
+   "operator": "ReturnConstant",
+   "location": "cart/discounts.py:15",
+   "status": "killed"
+  },
+  {
+   "id": "m11",
+   "operator": "ArithSwap",
+   "location": "cart/discounts.py:17",
+   "status": "survived"
+  },
+  {
+   "id": "m12",
+   "operator": "RemoveRaise",
+   "location": "cart/discounts.py:12",
+   "status": "killed"
+  },
+  {
+   "id": "m13",
+   "operator": "BoolNegate",
+   "location": "cart/discounts.py:14",
+   "status": "killed"
+  },
+  {
+   "id": "m14",
+   "operator": "RemoveBranch",
+   "location": "cart/discounts.py:15",
+   "status": "killed"
+  },
+  {
+   "id": "m15",
+   "operator": "ArithSwap",
+   "location": "cart/discounts.py:18",
+   "status": "invalid"
+  },
+  {
+   "id": "m16",
+   "operator": "ReturnConstant",
+   "location": "cart/discounts.py:9",
+   "status": "invalid"
+  }
+ ],
+ "reject_reasons": []
+}

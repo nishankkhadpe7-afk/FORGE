@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "forge/passport/v1",
+  "title": "FORGE Task Quality Passport",
+  "type": "object",
+  "required": ["schema_version", "task_id", "illustrative", "status", "verification_level", "origin", "repository", "specification", "gates", "validation", "mutation", "independent_verification", "models", "quality", "history", "integrity", "environment", "created_at"],
+  "properties": {
+    "schema_version": { "const": "1.0" },
+    "task_id": { "type": "string" },
+    "illustrative": { "type": "boolean", "description": "true ONLY for mock/sample data" },
+    "status": { "enum": ["validated", "independently_verified", "rejected", "quarantined"] },
+    "verification_level": { "enum": ["none", "validated", "independently_verified", "limited_independence"] },
+    "origin": { "enum": ["synthetic", "historical"] },
+    "repository": { "type": "object", "required": ["name", "base_commit"], "properties": { "name": {"type":"string"}, "base_commit": {"type":["string","null"]}, "source": {"type":"string"} } },
+    "specification": { "type": "object", "required": ["version", "requirement_count", "interface_symbols", "unresolved_ambiguity_flags"],
+      "properties": { "version": {"type":"integer"}, "requirement_count": {"type":"integer"}, "interface_symbols": {"type":"integer"}, "unresolved_ambiguity_flags": {"type":"integer"} } },
+    "gates": { "type": "array", "items": { "type": "object", "required": ["id", "status", "detail"],
+      "properties": { "id": {"type":"string","pattern":"^G[0-9]{2}$"}, "status": {"enum":["pending","pass","fail","skip"]}, "detail": {"type":"string"} } } },
+    "validation": { "type": "object", "required": ["baseline_feature_tests_failed", "reference_feature_pass", "reference_regression_pass", "feature_tests_total", "requirement_coverage", "repeat_runs", "inconsistent_runs"],
+      "properties": {
+        "baseline_feature_tests_failed": {"type":["boolean","null"]},
+        "baseline_failure_kind": {"enum":["assertion","import_or_attribute","infra_error",null]},
+        "reference_feature_pass": {"type":["boolean","null"]},
+        "reference_regression_pass": {"type":["boolean","null"]},
+        "regression_tests_total": {"type":["integer","null"]},
+        "feature_tests_total": {"type":["integer","null"]},
+        "requirement_coverage": { "type": "object", "description": "requirement id -> number of tests tagged with it", "additionalProperties": {"type":"integer"} },
+        "stub_attacks": { "type": "array", "items": { "type":"object", "properties": { "kind": {"type":"string"}, "rejected": {"type":"boolean"} } } },
+        "repeat_runs": {"type":"integer"},
+        "inconsistent_runs": {"type":["integer","null"]}
+      } },
+    "mutation": { "type": "object", "required": ["eligible", "killed", "survived", "invalid", "score"],
+      "properties": { "eligible": {"type":"integer"}, "killed": {"type":"integer"}, "survived": {"type":"integer"}, "invalid": {"type":"integer"}, "equivalent_suspected": {"type":"integer"}, "score": {"type":["number","null"]}, "threshold": {"type":"number"}, "min_eligible": {"type":"integer"} } },
+    "independent_verification": { "type": "object", "required": ["status"],
+      "properties": { "status": {"enum":["not_run","passed","failed","limited_independence"]}, "solver_model": {"type":["string","null"]}, "different_model_family": {"type":["boolean","null"]}, "hidden_tests_passed": {"type":["integer","null"]}, "hidden_tests_total": {"type":["integer","null"]} } },
+    "models": { "type": "object", "properties": { "creator": {"type":["string","null"]}, "developer": {"type":["string","null"]}, "tester": {"type":["string","null"]}, "solver": {"type":["string","null"]} } },
+    "quality": { "type": "object", "properties": { "difficulty_method": {"const":"heuristic"}, "difficulty_score": {"type":["number","null"]}, "difficulty_features": {"type":"object"}, "max_similarity": {"type":["number","null"]}, "nearest_task_id": {"type":["string","null"]}, "capability_tags": {"type":"array","items":{"type":"string"}} } },
+    "history": { "type": "object", "properties": { "repair_attempts": {"type":"integer"}, "disagreements": {"type":"array","items":{"type":"string"}}, "reject_reasons": {"type":"array","items":{"type":"string"}}, "llm_cost_usd": {"type":"number"}, "runtime_s": {"type":"number"} } },
+    "integrity": { "type": "object", "properties": { "spec_sha256": {"type":["string","null"]}, "reference_sha256": {"type":["string","null"]}, "hidden_tests_sha256": {"type":["string","null"]}, "visible_tests_sha256": {"type":["string","null"]} } },
+    "environment": { "type": "object", "properties": { "isolation": {"enum":["docker","none"]}, "python": {"type":"string"}, "image": {"type":["string","null"]} } },
+    "created_at": { "type": "string" }
+  }
+}
