@@ -165,15 +165,19 @@ uv run forge export <task_id> --format swebench   # JSONL row
 
 ## Live models
 
-Free tiers work. Copy `backend/.env.example` → `backend/.env` (never commit it):
+**Before using a private repository**, confirm you have permission to send relevant source code and task details to Gemini and Groq. Live calls consume quota. Docker isolates test execution but does not prevent these provider requests. Use `--fake` with `demo-cart` for an offline demonstration.
+
+Run the commands below from `backend/` using the project environment. On Windows, if plain Python reports that LiteLLM is missing, use `.\.venv\Scripts\python.exe -m forge.cli doctor` after `uv sync`. Set `$env:FORGE_FAKE_LLM = "0"` for live doctor checks and restore it to `"1"` afterward. Doctor skips provider checks in fake mode.
+
+The following configuration worked on 4 December 2026. Copy `backend/.env.example` → `backend/.env` (never commit it):
 
 ```ini
 GEMINI_API_KEY=...
 GROQ_API_KEY=...
-FORGE_MODEL_CREATOR=gemini/gemini-3.5-flash      # 2.5-flash is closed to new API keys
+FORGE_MODEL_CREATOR=gemini/gemini-3.5-flash
 FORGE_MODEL_DEVELOPER=gemini/gemini-3.5-flash
 FORGE_MODEL_TESTER=groq/openai/gpt-oss-120b      # different family from developer
-FORGE_MODEL_SOLVER=groq/qwen/qwen3.8-27b         # third family → "independently verified"
+FORGE_MODEL_SOLVER=groq/qwen/qwen3.8-27b         # independent verification requires a successful solve
 FORGE_MODEL_EMBED=gemini/gemini-embedding-001
 FORGE_FAKE_LLM=0
 ```
@@ -184,7 +188,7 @@ uv run forge models                                # what your keys can use + ro
 uv run forge run --repo demo-cart --n 2 --live
 ```
 
-Calls are rate-limited per provider, retried on 429/5xx, cached on disk (re-runs cost nothing), and raw invalid responses are saved to `data/llm_failures/`.
+Calls are rate-limited per provider, retried on 429/5xx, cached on disk (cache misses can consume quota), and raw invalid responses are saved to `data/llm_failures/`.
 
 ## CLI
 
@@ -194,6 +198,7 @@ Calls are rate-limited per provider, retried on 429/5xx, cached on disk (re-runs
 | `forge run --repo <name> --n N [--fake\|--live]` | Generate and verify N candidates |
 | `forge doctor` | One test call per configured role; shows the real provider error |
 | `forge models` | List provider models and role mapping |
+| `forge solve <task_id> [--fake\|--live] [--reuse-saved]` | Retry the blind solver on a validated task. `--reuse-saved` grades the saved answer without a model call. Original gate results stay unchanged. |
 | `forge record <run_id> --out <dir>` | Write a replay bundle (+ zip) |
 | `forge export <task_id> [--format swebench]` | Export a task package |
 | `forge validate-package <zip>` | Validate a package (G13) |
@@ -214,7 +219,9 @@ Honest state as of Dec 4, 2026:
 - ✅ Offline pipeline end-to-end: 13 gates, mutation testing, blind solver, embeddings fingerprinting (fallback), passports, packages, replay. Backend test suite green.
 - ✅ Dashboard against the live API and against replay bundles.
 - ✅ **First live run with free-tier models (Dec 4):** a real Gemini-written task, *Apply Discount Code to Cart*, passed **13/13 gates** and was **independently verified** (Qwen solved it blind, 7/7 hidden tests — re-graded from its saved response, labelled `source: saved_response` in the passport) — 9 spec-only tests from a different model family, mutation score **18/22 (81.8 %)**, all 25 regression tests green, nearest-duplicate similarity 0.744 via Gemini embeddings, ~126 s, $0. Its sibling candidate was rejected (tester output contract), and an earlier live candidate was correctly rejected at G09 (65 % mutation score) before test strengthening was added. Sample size is tiny — these are existence proofs, not benchmark statistics.
-- ⚠️ Docker isolation is implemented but not yet verified on the demo machine; passports record `isolation: none` when tests ran in a local subprocess.
+- **Follow-up checks on 4 December 2026.** All 52 offline backend tests passed. The frontend passed type checking and the production build. Ten pages loaded in Edge against the local backend without observed HTTP errors or JavaScript exceptions. Live doctor checks passed for all five roles.
+- **Two fresh live attempts on demo-cart.** Neither reached the solver or export. The coupon task had a misnamed test even after repair. The second discount task passed G01–G11, then failed G12 because its similarity to the earlier accepted task was 0.919, above the 0.85 threshold.
+- **Test isolation.** The follow-up runs required Docker. Earlier runs used local subprocesses. Start Docker and run `docker build -t forge-pytest:py311 - < Dockerfile.pytest` from `backend/` in Bash, or `Get-Content Dockerfile.pytest | docker build -t forge-pytest:py311 -` in PowerShell. FORGE can fall back to local execution when Docker is unavailable. Check the passport for the isolation mode and run only trusted code locally.
 - ⚠️ Difficulty is a transparent heuristic. `forge calibrate` will only report a learned model once ≥ 20 real solver outcomes exist.
 - ⚠️ Python + pytest repositories only. Demonstrated on `demo_repos/demo-cart`.
 
