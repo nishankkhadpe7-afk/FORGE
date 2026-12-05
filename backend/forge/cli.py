@@ -250,5 +250,26 @@ def solve_command(
         raise typer.Exit(1)
 
 
+@app.command("baseline")
+def baseline_command(
+    repo: str = typer.Option(..., "--repo"),
+    n: int = typer.Option(5, min=1, max=10),
+    forge_run: str | None = typer.Option(None, "--forge-run", help="FORGE run id to compare against."),
+    fake: bool | None = typer.Option(None, "--fake/--live", help="Override FORGE_FAKE_LLM for this run."),
+):
+    """Judge one-shot (single prompt, single model) tasks with FORGE's own gates."""
+    from .baseline import render_markdown, run_baseline
+    from .llm import model_mode
+
+    try:
+        with model_mode(fake):
+            report = run_baseline(repo, n, forge_run=forge_run)
+    except (ValueError, OSError, SubprocessError) as error:
+        typer.echo(f"Baseline failed: {error}", err=True)
+        raise typer.Exit(1) from error
+    typer.echo(render_markdown(report))
+    typer.echo(f"Report: {report['report_path']}")
+
+
 if __name__ == "__main__":
     app()

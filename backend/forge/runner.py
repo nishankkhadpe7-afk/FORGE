@@ -32,14 +32,33 @@ class TestResult(BaseModel):
         return self.failure_kind is None and any(case.status == "passed" for case in self.cases)
 
 
+
 def safe_path(root: Path, name: str) -> Path:
+    # Resolve the root first so Windows path comparisons are consistent.
+    root = root.resolve()
     path = PurePosixPath(name)
-    if path.is_absolute() or PureWindowsPath(name).drive or ".." in path.parts or "\\" in name:
+
+    # Reject absolute paths, Windows drives, traversal and backslashes.
+    if (
+        path.is_absolute()
+        or PureWindowsPath(name).drive
+        or ".." in path.parts
+        or "\\" in name
+    ):
         raise ValueError(f"Invalid relative path: {name}")
+
+    # Resolve the target and ensure it stays inside the repository.
     target = (root / path).resolve()
-    if target == root or not target.is_relative_to(root) or ".git" in path.parts:
+
+    if (
+        target == root
+        or not target.is_relative_to(root)
+        or ".git" in path.parts
+    ):
         raise ValueError(f"Invalid relative path: {name}")
+
     return target
+
 
 
 @lru_cache
@@ -70,14 +89,22 @@ def run_tests(repo_dir, patch=None, extra_tests=None, select=None, timeout=120, 
             shutil.copytree(repo_dir, checkout, ignore=shutil.ignore_patterns(".git", ".venv", "__pycache__", ".pytest_cache"))
             if patch:
                 subprocess.run(
-                    ["git", "apply", "--whitespace=nowarn", "-"], cwd=checkout,
-                    input=patch.encode("utf-8"), capture_output=True, check=True, timeout=timeout,
-                )
+        ["git", "apply", "--ignore-whitespace", "--whitespace=nowarn", "-"],
+        cwd=checkout,
+        input=patch.encode("utf-8"),
+        capture_output=True,
+        check=True,
+        timeout=timeout,
+    )
             if followup_patch:
                 subprocess.run(
-                    ["git", "apply", "--whitespace=nowarn", "-"], cwd=checkout,
-                    input=followup_patch.encode("utf-8"), capture_output=True, check=True, timeout=timeout,
-                )
+        ["git", "apply", "--ignore-whitespace", "--whitespace=nowarn", "-"],
+        cwd=checkout,
+        input=followup_patch.encode("utf-8"),
+        capture_output=True,
+        check=True,
+        timeout=timeout,
+    )
             for name, content in (extra_tests or {}).items():
                 target = safe_path(checkout, name)
                 target.parent.mkdir(parents=True, exist_ok=True)
@@ -136,17 +163,35 @@ def run_tests(repo_dir, patch=None, extra_tests=None, select=None, timeout=120, 
 
     failures = [case for case in cases if case.status in {"failed", "error"}]
     kind = None
+    
     if result.returncode:
         kinds = set()
         for case in failures:
             detail = case.detail
-            if any(marker in detail for marker in ("ImportError", "ModuleNotFoundError", "AttributeError")):
-                matched = any(f"'{symbol}'" in detail or f'"{symbol}"' in detail for symbol in contract_symbols)
-                kinds.add("import_or_attribute" if matched else "infra_error")
-            elif case.status == "failed" and ("AssertionError" in detail or "Failed: DID NOT RAISE" in detail):
+
+            if case.status == "failed":
+                # A collected test that fails is an assertion failure.
                 kinds.add("assertion")
+
+            elif any(
+                marker in detail
+                for marker in (
+                    "ImportError",
+                    "ModuleNotFoundError",
+                    "AttributeError",
+                )
+            ):
+                matched = any(
+                    f"'{symbol}'" in detail or f'"{symbol}"' in detail
+                    for symbol in contract_symbols
+                )
+                kinds.add(
+                    "import_or_attribute" if matched else "infra_error"
+                )
+
             else:
                 kinds.add("infra_error")
+
         if result.returncode not in {1, 2} or not kinds or "infra_error" in kinds:
             kind = "infra_error"
         else:

@@ -1,0 +1,43 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv sync --python 3.11
+      - name: Offline tests (no API keys needed)
+        run: uv run pytest -q
+        env:
+          FORGE_FAKE_LLM: "1"
+      - name: Offline demo smoke test
+        run: |
+          uv run forge ingest ../demo_repos/demo-cart
+          uv run forge run --repo demo-cart --n 3 --fake
+        env:
+          FORGE_FAKE_LLM: "1"
+          FORGE_DATA_DIR: ./data/ci
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run build
+        env:
+          VITE_MOCK: "1"

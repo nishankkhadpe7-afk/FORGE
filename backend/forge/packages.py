@@ -224,12 +224,30 @@ def refresh_package(task, meta, spec, repo, checkout, created_at):
     return document
 
 
+def pytest_id(name, root):
+    """Turn a JUnit id (`tests.test_cart.TestX::test_y[1]`) into a pytest node id (`tests/test_cart.py::TestX::test_y[1]`).
+
+    SWE-bench style harnesses select tests by node id; JUnit classnames use dots and omit `.py`.
+    Falls back to the original string when no matching file exists under `root`.
+    """
+    classname, separator, test = name.partition("::")
+    parts = classname.split(".")
+    for end in range(len(parts), 0, -1):
+        candidate = "/".join(parts[:end]) + ".py"
+        if (root / candidate).is_file():
+            return "::".join([candidate, *parts[end:], test]) if separator else candidate
+    return name
+
+
 def swebench(task, detail, repo, meta):
+    from .config import data_dir
     from .patches import unified_patch
 
     hidden = {path.relative_to(task).as_posix(): path.read_text(encoding="utf-8")
               for path in (task / "tests" / "hidden").glob("*.py")}
+    checkout = data_dir() / "repos" / repo.id
     return {"instance_id": detail["id"], "repo": repo.name, "base_commit": detail["spec"]["base_commit"],
             "problem_statement": spec_markdown(detail["spec"]), "patch": (task / "reference.patch").read_text(encoding="utf-8"),
             "test_patch": unified_patch(task.parent, hidden),
-            "FAIL_TO_PASS": meta["hidden_features"], "PASS_TO_PASS": meta["regression"]}
+            "FAIL_TO_PASS": [pytest_id(name, task) for name in meta["hidden_features"]],
+            "PASS_TO_PASS": [pytest_id(name, checkout) for name in meta["regression"]]}
