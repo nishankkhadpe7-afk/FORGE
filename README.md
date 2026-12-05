@@ -21,11 +21,12 @@
 
 <p align="center">
   <a href="#quick-start-offline-2-minutes">Quick start</a> ·
-  <a href="#how-forge-decides">How it decides</a> ·
-  <a href="#the-13-gates">13 gates</a> ·
-  <a href="#task-quality-passport">Passport</a> ·
-  <a href="#live-models">Live models</a> ·
-  <a href="#status-and-limitations">Status</a>
+<a href="#how-forge-decides">How it decides</a> ·
+<a href="#the-13-gates">13 gates</a> ·
+<a href="#task-quality-passport">Passport</a> ·
+<a href="#baseline-comparison">Baseline comparison</a> ·
+<a href="#live-models">Live models</a> ·
+<a href="#status-and-limitations">Status</a>
 </p>
 
 ---
@@ -206,11 +207,45 @@ Calls are rate-limited per provider, retried on 429/5xx, cached on disk (cache m
 
 API: FastAPI on `:8000`, live events over SSE — see [contracts/api.md](contracts/api.md).
 
+## Baseline comparison
+
+FORGE includes a one-shot baseline evaluation to help compare its
+structured task-generation pipeline against a simpler generation approach.
+
+The baseline provides a way to evaluate generated coding tasks using
+executable quality checks rather than relying only on model-generated
+judgments.
+
+The evaluation reports relevant outcomes such as acceptance rates,
+failures, and mutation results.
+
+**Important:** Scripted offline results are illustrative and must not be
+presented as real benchmark measurements. Actual comparisons should be
+based on executed experiments and recorded results.
+
+See [Baseline methodology](docs/BASELINE.md) for the evaluation approach.
+
 ## Dashboard
 
 React + TypeScript + Tailwind. Two moods of one forge - **Night shift** (dark) and **Daylight** (light) - toggled with an ember wipe that echoes the logo. Assembly-line run view with a gate-matrix toggle, certificate-style passport, repo dependency graph, metrics (rejections by first failing gate), `Ctrl K` jump palette, and offline replay.
 
 <p align="center"><img src="docs/screenshots/home-light.png" alt="Daylight mode" width="720"></p>
+
+## Continuous integration
+
+FORGE includes a GitHub Actions workflow at
+`.github/workflows/ci.yml`.
+
+The workflow helps verify project changes automatically through:
+
+- Backend test execution.
+- Offline demo smoke testing.
+- Frontend type checking.
+- Frontend production build verification.
+
+This helps detect regressions before changes are merged.
+
+See the [GitHub Actions workflow](.github/workflows/ci.yml).
 
 ## Status and limitations
 
@@ -219,13 +254,18 @@ Honest state as of Dec 4, 2026:
 - ✅ Offline pipeline end-to-end: 13 gates, mutation testing, blind solver, embeddings fingerprinting (fallback), passports, packages, replay. Backend test suite green.
 - ✅ Dashboard against the live API and against replay bundles.
 - ✅ **First live run with free-tier models (Dec 4):** a real Gemini-written task, *Apply Discount Code to Cart*, passed **13/13 gates** and was **independently verified** (Qwen solved it blind, 7/7 hidden tests — re-graded from its saved response, labelled `source: saved_response` in the passport) — 9 spec-only tests from a different model family, mutation score **18/22 (81.8 %)**, all 25 regression tests green, nearest-duplicate similarity 0.744 via Gemini embeddings, ~126 s, $0. Its sibling candidate was rejected (tester output contract), and an earlier live candidate was correctly rejected at G09 (65 % mutation score) before test strengthening was added. Sample size is tiny — these are existence proofs, not benchmark statistics.
-- **Follow-up checks on 4 December 2026.** All 52 offline backend tests passed. The frontend passed type checking and the production build. Ten pages loaded in Edge against the local backend without observed HTTP errors or JavaScript exceptions. Live doctor checks passed for all five roles.
+- **Backend verification after contributor changes.** All 61 backend tests passed locally using `uv run pytest -q`. The frontend type checking and production build were also previously verified. Ten pages loaded in Edge against the local backend without observed HTTP errors or JavaScript exceptions. Live doctor checks passed for all five roles.
 - **Two fresh live attempts on demo-cart.** Neither reached the solver or export. The coupon task had a misnamed test even after repair. The second discount task passed G01–G11, then failed G12 because its similarity to the earlier accepted task was 0.919, above the 0.85 threshold.
 - **Test isolation.** The follow-up runs required Docker. Earlier runs used local subprocesses. Start Docker and run `docker build -t forge-pytest:py311 - < Dockerfile.pytest` from `backend/` in Bash, or `Get-Content Dockerfile.pytest | docker build -t forge-pytest:py311 -` in PowerShell. FORGE can fall back to local execution when Docker is unavailable. Check the passport for the isolation mode and run only trusted code locally.
 - ⚠️ Difficulty is a transparent heuristic. `forge calibrate` will only report a learned model once ≥ 20 real solver outcomes exist.
 - ⚠️ Python + pytest repositories only. Demonstrated on `demo_repos/demo-cart`.
 
 Every number FORGE shows comes from an executed check; sample data in the UI is labelled **Illustrative**, replays **Recorded**.
+
+## Demo and presentation
+
+For a guided walkthrough of FORGE's workflow, features, and demonstration
+sequence, see the [Demo Script](docs/DEMO_SCRIPT.md).
 
 ## Related work
 
@@ -234,13 +274,30 @@ FORGE builds on SWE-bench, SWE-smith, R2E-Gym, SWE-rebench, FEA-Bench, FeatBench
 ## Project layout
 
 ```
-backend/      Python CLI + FastAPI: generation, verification, mutation, solver, packaging
-frontend/     React dashboard, assembly line, passport, replay
-contracts/    API, spec schema, passport schema, package format (+ examples)
-demo_repos/   demo-cart: Python shopping cart with a 25-test baseline
-brand/        logo, icons, intro animation
-docs/         plan, progress, screenshots
-comms/        agent coordination (brain · backend · frontend)
+.github/
+  workflows/    GitHub Actions CI workflow
+
+backend/
+  forge/        Python CLI + FastAPI, generation, verification,
+                mutation, baseline evaluation and packaging
+  tests/        Backend tests, including baseline and SWE-bench ID tests
+
+frontend/       React dashboard, assembly line, passport, replay
+
+contracts/      API, spec schema, passport schema, package format
+
+demo_repos/
+  demo-cart/    Python shopping cart with a 25-test baseline
+  demo-textkit/ Python text-processing demo repository
+
+brand/          Logo, icons, intro animation
+
+docs/
+  BASELINE.md   Baseline evaluation methodology
+  DEMO_SCRIPT.md Demo and presentation walkthrough
+  screenshots/ Project screenshots
+
+comms/          Agent coordination
 ```
 
 Built by a human + agent team: Claude Code (architecture, contracts, frontend, review) and Codex (backend), coordinated through files in `comms/`.
