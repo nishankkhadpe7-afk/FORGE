@@ -259,31 +259,38 @@ FORGE builds on SWE-bench, SWE-smith, R2E-Gym, SWE-rebench, FEA-Bench, FeatBench
 
 ## Project layout
 
-```
-.github/
-  workflows/    GitHub Actions CI workflow
-
-backend/
-  forge/        Python CLI + FastAPI, generation, verification,
-                mutation, baseline evaluation and packaging
-  tests/        Backend tests, including baseline and SWE-bench ID tests
-
-frontend/       React dashboard, assembly line, passport, replay
-
-contracts/      API, spec schema, passport schema, package format
-
-demo_repos/
-  demo-cart/    Python shopping cart with a 25-test baseline
-  demo-textkit/ Python text-processing demo repository
-
-brand/          Logo, icons, intro animation
-
-docs/
-  BASELINE.md   Baseline evaluation methodology
-  DEMO_SCRIPT.md Demo and presentation walkthrough
-  screenshots/ Project screenshots
-
-comms/          Agent coordination
+```text
+FORGE/
+├── .github/
+│   └── workflows/
+│       └── ci.yml
+│
+├── backend/
+│   ├── forge/
+│   │   ├── baseline.py
+│   │   └── ... (CLI, API, generation, verification, mutation, packaging)
+│   │
+│   └── tests/
+│       ├── test_baseline.py
+│       ├── test_swebench_ids.py
+│       └── ... (backend test suite)
+│
+├── frontend/             React dashboard, assembly line, passport, replay
+│
+├── contracts/            API, spec schema, passport schema, package format
+│
+├── demo_repos/
+│   ├── demo-cart/        Python shopping cart demo
+│   └── demo-textkit/     Python text-processing demo
+│
+├── brand/                Logos, icons, intro animation
+│
+├── docs/
+│   ├── BASELINE.md        Baseline evaluation methodology
+│   ├── DEMO_SCRIPT.md    Demo and presentation walkthrough
+│   └── screenshots/      Project screenshots
+│
+└── comms/                Agent coordination
 ```
 
 Built by a human + agent team: Claude Code (architecture, contracts, frontend, review) and Codex (backend), coordinated through files in `comms/`.
