@@ -247,20 +247,6 @@ This helps detect regressions before changes are merged.
 
 See the [GitHub Actions workflow](.github/workflows/ci.yml).
 
-## Status and limitations
-
-Honest state as of Dec 4, 2026:
-
-- ✅ Offline pipeline end-to-end: 13 gates, mutation testing, blind solver, embeddings fingerprinting (fallback), passports, packages, replay. Backend test suite green.
-- ✅ Dashboard against the live API and against replay bundles.
-- ✅ **First live run with free-tier models (Dec 4):** a real Gemini-written task, *Apply Discount Code to Cart*, passed **13/13 gates** and was **independently verified** (Qwen solved it blind, 7/7 hidden tests — re-graded from its saved response, labelled `source: saved_response` in the passport) — 9 spec-only tests from a different model family, mutation score **18/22 (81.8 %)**, all 25 regression tests green, nearest-duplicate similarity 0.744 via Gemini embeddings, ~126 s, $0. Its sibling candidate was rejected (tester output contract), and an earlier live candidate was correctly rejected at G09 (65 % mutation score) before test strengthening was added. Sample size is tiny — these are existence proofs, not benchmark statistics.
-- **Backend verification after contributor changes.** All 61 backend tests passed locally using `uv run pytest -q`. The frontend type checking and production build were also previously verified. Ten pages loaded in Edge against the local backend without observed HTTP errors or JavaScript exceptions. Live doctor checks passed for all five roles.
-- **Two fresh live attempts on demo-cart.** Neither reached the solver or export. The coupon task had a misnamed test even after repair. The second discount task passed G01–G11, then failed G12 because its similarity to the earlier accepted task was 0.919, above the 0.85 threshold.
-- **Test isolation.** The follow-up runs required Docker. Earlier runs used local subprocesses. Start Docker and run `docker build -t forge-pytest:py311 - < Dockerfile.pytest` from `backend/` in Bash, or `Get-Content Dockerfile.pytest | docker build -t forge-pytest:py311 -` in PowerShell. FORGE can fall back to local execution when Docker is unavailable. Check the passport for the isolation mode and run only trusted code locally.
-- ⚠️ Difficulty is a transparent heuristic. `forge calibrate` will only report a learned model once ≥ 20 real solver outcomes exist.
-- ⚠️ Python + pytest repositories only. Demonstrated on `demo_repos/demo-cart`.
-
-Every number FORGE shows comes from an executed check; sample data in the UI is labelled **Illustrative**, replays **Recorded**.
 
 ## Demo and presentation
 
