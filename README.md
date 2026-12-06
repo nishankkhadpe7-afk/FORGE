@@ -31,7 +31,25 @@
 
 ---
 
-FORGE turns a working Python repository into **realistic feature-development tasks** for evaluating AI coding agents. Every task ships with a public spec, example tests, a sealed grader — and a **Task Quality Passport**: machine-checked evidence that the task is solvable, non-trivial and reliably tested.
+FORGE turns a working Python repository into **realistic feature-development tasks** for evaluating AI coding agents. Each accepted task includes a public spec, example tests, a sealed grader, and a **Task Quality Passport** with the results of its verification checks.
+
+## Status and limitations
+
+| What you can do | Current requirements |
+|---|---|
+| Generate and verify tasks end to end | A Python repository whose existing pytest suite passes in FORGE's runner before task generation begins. The runner needs the project's test dependencies and any required services. |
+| Inspect a repository in the dashboard | Supported Python, JavaScript, and TypeScript repositories. |
+| Draft tasks from a GitHub URL | The CLI recognizes source files in Python, JavaScript, TypeScript, and several other languages. Drafting requires no existing tests or model credentials. It produces unverified regression-test task ideas tied to source files and a pinned commit. |
+
+JavaScript and TypeScript task verification and export are still pending. A Python repo without a passing baseline can produce drafts through the CLI, while the dashboard's **Generate verified tasks** action requires a passing baseline.
+
+Try the draft workflow from the repository root:
+
+```powershell
+uv run --directory backend forge draft https://github.com/nishankkhadpe7-afk/Veil.git --n 3
+```
+
+Use the bundled `demo-cart` for the full 13-gate walkthrough. [Reviewer setup and replay instructions](backend/JUDGING.md).
 
 > Models generate. Executable checks decide. No LLM opinion sits in the acceptance path.
 
@@ -196,7 +214,8 @@ Calls are rate-limited per provider, retried on 429/5xx, cached on disk (cache m
 | Command | Does |
 |---|---|
 | `forge ingest <path>` | Add a repo: base commit, baseline tests, code graph |
-| `forge run --repo <name> --n N [--fake\|--live]` | Generate and verify N candidates |
+| `forge run --repo <name-or-url> --n N [--fake\|--live]` | Generate and verify N candidates for a supported Python repo |
+| `forge draft <url-or-path> --n N` | Draft unverified regression-test tasks without a passing baseline |
 | `forge doctor` | One test call per configured role; shows the real provider error |
 | `forge models` | List provider models and role mapping |
 | `forge solve <task_id> [--fake\|--live] [--reuse-saved]` | Retry the blind solver on a validated task. `--reuse-saved` grades the saved answer without a model call. Original gate results stay unchanged. |

@@ -84,6 +84,21 @@ def gen(repo: str = typer.Option(..., "--repo"), n: int = typer.Option(1, min=1,
 
 
 @app.command()
+def draft(source: str, n: int = typer.Option(3, min=1, max=10)):
+    """Draft baseline coverage tasks from a Git URL, local path, or imported repository ID."""
+    import json
+
+    from .drafts import draft_tasks
+
+    try:
+        document = draft_tasks(source, n)
+    except (SubprocessError, OSError, ValueError) as error:
+        typer.echo(f"Draft failed: {error}", err=True)
+        raise typer.Exit(1) from error
+    typer.echo(json.dumps(document, indent=2))
+
+
+@app.command()
 def models():
     """List available provider models and configured roles."""
     from .llm import PROVIDERS, ModelListingError, fake_mode, list_models, model_family, model_for

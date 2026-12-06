@@ -13,7 +13,7 @@ DEFINITIONS = (ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)
 JS_EXTENSIONS = {".js", ".jsx", ".mjs", ".cjs", ".ts", ".tsx", ".mts", ".cts"}
 
 
-def javascript_file_graph(root: Path) -> RepoGraph:
+def source_file_graph(root: Path, extensions: set[str]) -> RepoGraph:
     """Inventory source and test files without executing repository code."""
     files = []
     ignored = IGNORED | {"node_modules", "coverage", ".next"}
@@ -21,7 +21,7 @@ def javascript_file_graph(root: Path) -> RepoGraph:
         subdirs[:] = [name for name in subdirs if name not in ignored]
         for name in names:
             path = Path(directory) / name
-            if path.suffix in JS_EXTENSIONS and not path.is_symlink():
+            if path.suffix in extensions and not path.is_symlink():
                 files.append(path.relative_to(root).as_posix())
     return RepoGraph(
         nodes=[Node(id=file, label=Path(file).name, kind="module", file=file) for file in sorted(files)],

@@ -54,3 +54,7 @@ To inspect a recorded live-provider run, open [Replay](http://localhost:5173/rep
 - Live model generation requires working provider credentials and available quota. The fixture demo and replay work without credentials after dependencies are installed.
 - The Python runner uses Docker when the engine and its configured image are available. Otherwise it uses a local subprocess and reports `isolation: "none"`. Use trusted repositories in the local runner.
 - Repositories with additional dependencies or services need a prepared test environment. Set `FORGE_PYTEST_PYTHON` to the absolute path to a prepared pytest interpreter for local execution, or `FORGE_DOCKER_IMAGE` to a locally built image with the dependencies. GitHub cloning, dependency installation, and live model calls need the relevant network access.
+
+## Draft tasks before a baseline is ready
+
+From `backend/`, run `uv run forge draft GITHUB_URL --n 3` with a real repository URL. You can also pass a local checkout or an existing FORGE repository ID. The output includes the pinned commit, real source files, draft regression-test tasks, and the verification blocker. Draft mode uses static inspection and runs without model credentials or pytest. It does not produce a verified task package.

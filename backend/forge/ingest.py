@@ -7,7 +7,7 @@ from uuid import uuid4
 
 from . import db
 from .config import data_dir
-from .graph import build_graph, javascript_file_graph
+from .graph import JS_EXTENSIONS, build_graph, source_file_graph
 from .models import Baseline, Repo, Stats
 from .runner import run_tests
 
@@ -30,7 +30,7 @@ def git(*args: str, env: dict[str, str] | None = None) -> str:
     ).stdout.strip()
 
 
-def ingest(source: str, name: str | None = None) -> Repo:
+def ingest(source: str, name: str | None = None, *, inspect_only: bool = False) -> Repo:
     local = Path(source).expanduser()
     if not local.is_dir() and local.parts[:1] == ("demo_repos",):
         bundled = (DEMO_REPOS.parent / local).resolve()
@@ -69,17 +69,24 @@ def ingest(source: str, name: str | None = None) -> Repo:
         )
         language = "python"
         if not stats.files:
-            if not any((checkout / name).is_file() for name in ("tsconfig.json", "package.json")):
+            node_project = any((checkout / name).is_file() for name in ("tsconfig.json", "package.json"))
+            if not node_project and not inspect_only:
                 raise UnsupportedRepository(
                     "This repository has no supported source files. FORGE validates Python with pytest "
                     "and can inspect JavaScript and TypeScript files."
                 )
-            graph = javascript_file_graph(checkout)
-            language = (
-                "typescript" if any(Path(node.file).suffix in {".ts", ".tsx", ".mts", ".cts"}
-                                    for node in graph.nodes)
-                else "javascript"
-            )
+            extensions = JS_EXTENSIONS if node_project else JS_EXTENSIONS | {
+                ".c", ".cpp", ".cs", ".go", ".java", ".kt", ".php", ".rb", ".rs", ".sh", ".sql", ".swift",
+                ".dart", ".vue", ".svelte",
+            }
+            graph = source_file_graph(checkout, extensions)
+            language = "unknown"
+            if node_project:
+                language = (
+                    "typescript" if any(Path(node.file).suffix in {".ts", ".tsx", ".mts", ".cts"}
+                                        for node in graph.nodes)
+                    else "javascript"
+                )
             stats = None
         if snapshot:
             # Plain folders still need a pinned base commit for the acceptance gates.
@@ -94,7 +101,7 @@ def ingest(source: str, name: str | None = None) -> Repo:
                     "GIT_COMMITTER_DATE": snapshot_date,
                 })
         commit = git("-C", str(checkout), "rev-parse", "HEAD")
-        result = run_tests(checkout) if language == "python" else None
+        result = run_tests(checkout) if language == "python" and not inspect_only else None
         repo = Repo(
             id=repo_id, name=name or Path(src.rstrip("/")).stem, source=source, base_commit=commit,
             language=language, status="ready" if result and result.passed else "baseline_failed",
