@@ -3,6 +3,7 @@ import difflib
 import subprocess
 from pathlib import Path
 
+from .python_layout import import_roots
 from .runner import safe_path
 
 
@@ -32,9 +33,9 @@ def apply_patch(location, patch, timeout=120):
 
 def module_source(root, module):
     dotted = module.replace(".", "/")
-    for prefix in ("", "src/"):
+    for prefix in import_roots(root):
         for suffix in (".py", "/__init__.py"):
-            name = prefix + dotted + suffix
+            name = (Path(prefix) / (dotted + suffix)).as_posix()
             path = safe_path(root, name)
             if path.is_file():
                 return name, path.read_text(encoding="utf-8")

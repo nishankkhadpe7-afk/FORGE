@@ -101,7 +101,8 @@ def generate(key, count, *, run_id=None, progress=None):
         if registered:
             task_id = f"{run_id}-{task_id}"
         destination = run / task_id
-        metadata = {"task_id": task_id, "run_id": run_id, "repo_id": repo.id, "gates": [], "status": "rejected", "models": dict(proposal_models)}
+        metadata = {"task_id": task_id, "run_id": run_id, "repo_id": repo.id, "gates": [],
+                    "status": "rejected", "models": dict(proposal_models), "illustrative": fake_mode()}
         with model_usage(metadata["models"]):
             try:
                 if choices is None:

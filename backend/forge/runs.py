@@ -105,7 +105,9 @@ def create_run(repo_id, count, origin="synthetic", *, background=True):
     if not 1 <= count <= 10:
         raise ValueError("Candidate count must be between 1 and 10")
     repo = _find_repo(repo_id)
-    if repo.status != "ready" or repo.language != "python":
+    if repo.language != "python":
+        raise ValueError(f"Task generation for {repo.language} repositories is unavailable. FORGE validates Python with pytest.")
+    if repo.status != "ready":
         raise ValueError("Repository needs a passing Python baseline")
     identifier = uuid4().hex
     with db.connect() as connection:

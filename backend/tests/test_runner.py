@@ -2,6 +2,8 @@
 import pytest
 
 from forge import runner
+from forge.graph import build_graph
+from forge.patches import module_source
 
 
 @pytest.fixture
@@ -31,6 +33,33 @@ def test_pass_and_copy(repo):
     assert len(result.cases) == 2
     assert result.isolation == "none"
     assert not (repo / "test_extra.py").exists()
+
+
+def test_missing_docker_image_uses_local_runner(repo, monkeypatch):
+    monkeypatch.setattr(runner, "docker_available", lambda: True)
+    monkeypatch.setattr(runner, "_image_available", lambda image: False)
+
+    result = runner.run_tests(repo)
+
+    assert result.passed
+    assert result.isolation == "none"
+
+
+@pytest.mark.parametrize("configured_in_project", [True, False])
+def test_custom_python_layout(repo, monkeypatch, configured_in_project):
+    (repo / "launcher").mkdir()
+    (repo / "launcher" / "inventory.py").write_text("def count():\n    return 3\n", encoding="utf-8")
+    if configured_in_project:
+        (repo / "pyproject.toml").write_text(
+            '[tool.setuptools.packages.find]\nwhere = ["launcher"]\n', encoding="utf-8",
+        )
+    else:
+        monkeypatch.setenv("FORGE_PYTHON_IMPORT_PATHS", "launcher")
+
+    extra_tests = {"test_inventory.py": "from inventory import count\n\ndef test_count():\n    assert count() == 3\n"}
+    assert runner.run_tests(repo, extra_tests=extra_tests).passed
+    assert module_source(repo, "inventory")[0] == "launcher/inventory.py"
+    assert any(node.id == "inventory.count" for node in build_graph(repo).nodes)
 
 
 def test_patch_selected_test(repo):

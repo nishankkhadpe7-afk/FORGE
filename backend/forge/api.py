@@ -11,7 +11,7 @@ from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
 from . import db, runs
-from .ingest import ingest
+from .ingest import CloneUnavailable, UnsupportedRepository, ingest
 from .models import Repo, RepoGraph
 
 app = FastAPI(title="FORGE")
@@ -37,6 +37,10 @@ async def invalid_request(request, exc):
 def create_repo(body: RepoSource):
     try:
         return ingest(body.source, body.name)
+    except CloneUnavailable as exc:
+        return error(503, "clone_unavailable", str(exc))
+    except UnsupportedRepository as exc:
+        return error(422, "unsupported_repository", str(exc))
     except (SubprocessError, OSError, ValueError):
         return error(400, "ingest_failed", "Could not ingest the repository")
 

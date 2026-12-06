@@ -1,6 +1,6 @@
 from typing import Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, field_validator
 
 
 class Baseline(BaseModel):
@@ -26,6 +26,11 @@ class Repo(BaseModel):
     baseline: Baseline | None
     stats: Stats | None
     created_at: str
+
+    @field_validator("baseline")
+    @classmethod
+    def omit_empty_baseline(cls, baseline: Baseline | None) -> Baseline | None:
+        return baseline if baseline and baseline.tests_total > 0 else None
 
 
 class Node(BaseModel):

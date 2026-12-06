@@ -21,9 +21,46 @@ def ingest(source: str):
         typer.echo(f"Ingest failed: {error}", err=True)
         raise typer.Exit(1) from error
     typer.echo(f"{repo.name} ({repo.id}) base commit {repo.base_commit}")
-    typer.echo(f"Baseline {repo.baseline.tests_passed}/{repo.baseline.tests_total} passed")
+    if repo.language != "python":
+        typer.echo(f"Imported for inspection. Task validation for {repo.language} is unavailable.")
+        return
+    if repo.baseline:
+        typer.echo(f"Baseline {repo.baseline.tests_passed}/{repo.baseline.tests_total} passed")
+    else:
+        typer.echo("Baseline unavailable: pytest returned no test results.", err=True)
     typer.echo(f"Graph: {repo.stats.files} files, {repo.stats.functions} functions, {repo.stats.classes} classes")
     if repo.status != "ready":
+        raise typer.Exit(1)
+
+
+@app.command("check-repo")
+def check_repo(source: str):
+    """Check the real baseline of a Git URL or local repository."""
+    from .config import data_dir
+    from .vitest import run_vitest_baseline
+
+    try:
+        repo = ingest_repo(source)
+    except (SubprocessError, OSError, ValueError) as error:
+        typer.echo(f"Import failed: {error}", err=True)
+        raise typer.Exit(1) from error
+
+    typer.echo(f"{repo.name} ({repo.language}) at {repo.base_commit}")
+    if repo.language == "python":
+        if repo.baseline:
+            typer.echo(f"pytest: {repo.baseline.tests_passed}/{repo.baseline.tests_total} passed")
+        else:
+            typer.echo("pytest produced no baseline results.", err=True)
+        if repo.status != "ready":
+            raise typer.Exit(1)
+        return
+
+    result = run_vitest_baseline(data_dir() / "repos" / repo.id)
+    passed = sum(case.status == "passed" for case in result.cases)
+    typer.echo(f"Vitest: {passed}/{len(result.cases)} passed" if result.cases else "Vitest baseline unavailable.")
+    if result.output:
+        typer.echo(result.output.strip(), err=not result.passed)
+    if not result.passed:
         raise typer.Exit(1)
 
 
@@ -115,7 +152,7 @@ def mutate_command(path: str):
 
 @app.command("run")
 def run_command(
-    repo: str = typer.Option(..., "--repo"),
+    repo: str = typer.Option(..., "--repo", help="Repository name, ID, local path, or HTTP(S) Git URL."),
     n: int = typer.Option(1, min=1, max=10),
     fake: bool | None = typer.Option(None, "--fake/--live", help="Override FORGE_FAKE_LLM for this run."),
 ):
@@ -125,6 +162,8 @@ def run_command(
 
     try:
         with model_mode(fake):
+            if repo.startswith(("https://", "http://")):
+                repo = ingest_repo(repo).id
             run = create_run(repo, n, background=False)
     except (ValueError, OSError, SubprocessError) as error:
         typer.echo(f"Run failed: {error}", err=True)

@@ -12,6 +12,8 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
+from .python_layout import import_roots
+
 
 class TestCase(BaseModel):
     name: str
@@ -69,6 +71,15 @@ def docker_available() -> bool:
         return False
 
 
+@lru_cache
+def _image_available(image: str) -> bool:
+    try:
+        return subprocess.run(["docker", "image", "inspect", image], capture_output=True,
+                              timeout=5).returncode == 0
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+
+
 def _read_cases(report: Path) -> list[TestCase]:
     cases = []
     for case in ET.parse(report).iter("testcase"):
@@ -81,7 +92,8 @@ def _read_cases(report: Path) -> list[TestCase]:
 
 def run_tests(repo_dir, patch=None, extra_tests=None, select=None, timeout=120, *, contract_symbols=(), report_path=None, followup_patch=None, coverage_lines=()) -> TestResult:
     started = time.monotonic()
-    isolation = "docker" if docker_available() else "none"
+    image = os.getenv("FORGE_DOCKER_IMAGE", "forge-pytest:py311")
+    isolation = "docker" if docker_available() and _image_available(image) else "none"
     with tempfile.TemporaryDirectory(prefix="forge-tests-") as temp:
         workspace = Path(temp)
         checkout = workspace / "repo"
@@ -129,18 +141,22 @@ def run_tests(repo_dir, patch=None, extra_tests=None, select=None, timeout=120, 
                 if key.endswith(("_API_KEY", "_TOKEN", "_SECRET")) or key.startswith(("PYTEST_", "PYTHONPATH")):
                     env.pop(key)
             env["PYTEST_DISABLE_PLUGIN_AUTOLOAD"] = "1"
-            env["PYTHONPATH"] = str(checkout / "src")
+            roots = import_roots(checkout)
+            env["PYTHONPATH"] = os.pathsep.join(str(checkout / root) for root in roots)
             if isolation == "docker":
                 container = f"forge-{workspace.name}"
-                image = os.getenv("FORGE_DOCKER_IMAGE", "forge-pytest:py311")
+                pythonpath = ":".join(str(PurePosixPath("/repo") / root) for root in roots)
                 args = [
                     "docker", "run", "--rm", "--name", container, "--network", "none",
                     "--mount", f"type=bind,source={checkout},target=/repo",
-                    "-e", "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1", "-e", "PYTHONPATH=/repo/src",
+                    "-e", "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1", "-e", f"PYTHONPATH={pythonpath}",
                     "-w", "/repo", image, *args,
                 ]
             else:
-                args[0] = sys.executable
+                interpreter = Path(os.getenv("FORGE_PYTEST_PYTHON") or sys.executable)
+                if not interpreter.is_absolute() or not interpreter.is_file():
+                    raise ValueError("FORGE_PYTEST_PYTHON must point to an existing absolute Python executable")
+                args[0] = str(interpreter)
             try:
                 result = subprocess.run(args, cwd=checkout, env=env, capture_output=True, text=True,
                                         encoding="utf-8", errors="replace", timeout=timeout)
@@ -151,8 +167,12 @@ def run_tests(repo_dir, patch=None, extra_tests=None, select=None, timeout=120, 
             if report_path is not None and report.is_file():
                 report_path.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copyfile(report, report_path)
-            cases = _read_cases(report)
             output = result.stdout + result.stderr
+            if not report.is_file():
+                return TestResult(cases=[], failure_kind="infra_error",
+                                  output=output or f"pytest exited {result.returncode} without a test report",
+                                  isolation=isolation, duration_s=time.monotonic() - started)
+            cases = _read_cases(report)
             coverage = json.loads(traced.read_bytes()) if coverage_lines and traced.is_file() else {}
         except (OSError, subprocess.SubprocessError, ET.ParseError, ValueError) as error:
             detail = getattr(error, "stderr", None)

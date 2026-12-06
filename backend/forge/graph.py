@@ -1,13 +1,32 @@
 import ast
+from os import walk
 from pathlib import Path
 
 import networkx as nx
 
 from .models import Edge, Node, RepoGraph
+from .python_layout import import_roots
 
 
 IGNORED = {".git", ".venv", "__pycache__", ".pytest_cache", "build", "dist"}
 DEFINITIONS = (ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)
+JS_EXTENSIONS = {".js", ".jsx", ".mjs", ".cjs", ".ts", ".tsx", ".mts", ".cts"}
+
+
+def javascript_file_graph(root: Path) -> RepoGraph:
+    """Inventory source and test files without executing repository code."""
+    files = []
+    ignored = IGNORED | {"node_modules", "coverage", ".next"}
+    for directory, subdirs, names in walk(root):
+        subdirs[:] = [name for name in subdirs if name not in ignored]
+        for name in names:
+            path = Path(directory) / name
+            if path.suffix in JS_EXTENSIONS and not path.is_symlink():
+                files.append(path.relative_to(root).as_posix())
+    return RepoGraph(
+        nodes=[Node(id=file, label=Path(file).name, kind="module", file=file) for file in sorted(files)],
+        edges=[],
+    )
 
 
 def python_files(root: Path) -> list[Path]:
@@ -37,11 +56,12 @@ def build_graph(root: Path) -> RepoGraph:
                 visit(child, parent, file)
 
     calls = []
+    source_roots = sorted((Path(path) for path in import_roots(root)), key=lambda path: len(path.parts),
+                          reverse=True)
     for path in python_files(root):
         relative = path.relative_to(root)
-        parts = list(relative.with_suffix("").parts)
-        if parts[0] == "src":
-            parts.pop(0)
+        source_root = next(prefix for prefix in source_roots if relative.is_relative_to(prefix))
+        parts = list(relative.relative_to(source_root).with_suffix("").parts)
         if parts[-1] == "__init__" and len(parts) > 1:
             parts.pop()
         module = ".".join(parts)

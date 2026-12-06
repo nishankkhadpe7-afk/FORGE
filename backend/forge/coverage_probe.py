@@ -6,11 +6,13 @@ import os
 import re
 import sys
 from collections import defaultdict
+from functools import lru_cache
 from pathlib import Path
 
 import pytest
 
 
+@lru_cache(maxsize=4096)
 def normalized_path(path):
     return os.path.normcase(os.path.abspath(os.path.realpath(path)))
 

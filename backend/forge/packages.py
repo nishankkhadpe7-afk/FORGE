@@ -59,7 +59,7 @@ def passport(task, meta, spec, repo, created_at):
         verification_level = "limited_independence" if independent["status"] == "limited_independence" else "validated"
     reference = task / "reference.patch"
     document = {
-        "schema_version": "1.0", "task_id": spec["task_id"], "illustrative": False,
+        "schema_version": "1.0", "task_id": spec["task_id"], "illustrative": meta.get("illustrative", False),
         "status": status, "verification_level": verification_level,
         "origin": spec["origin"], "repository": {"name": repo.name, "base_commit": spec["base_commit"], "source": repo.source},
         "specification": {"version": 1, "requirement_count": len(spec["requirements"]),
@@ -96,10 +96,12 @@ def _archive(path, task, spec, document, repo, checkout, regression):
         "sealed/regression.txt": ("python -m pytest -q\n" + "\n".join(regression) + "\n").encode(),
         "sealed/passport.json": encoded(document),
         "README.md": (
-            "# Reproduce grading\n\nFrom the repository checkout, with this package extracted at /task:\n\n"
-            "1. `git checkout " + spec["base_commit"] + "`\n"
-            "2. `git apply /task/sealed/reference.patch && python -m pytest -q`\n"
-            "3. `cp /task/sealed/tests/hidden/*.py /task/public/tests/visible/*.py . && python -m pytest -q`\n"
+            "# Reproduce grading\n\nUse a clean checkout with its test dependencies installed.\n\n"
+            "1. Run `git checkout " + spec["base_commit"] + "` from the repository root.\n"
+            "2. Run `git apply \"PATH_TO_EXTRACTED_PACKAGE/sealed/reference.patch\"`, substituting the package path.\n"
+            "3. Run `python -m pytest -q` to check the existing regression suite.\n"
+            "4. Copy the package's `public/tests/visible` and `sealed/tests/hidden` folders into the checkout's `tests` directory.\n"
+            "5. Run `python -m pytest -q tests/visible tests/hidden` to check the generated feature tests.\n"
         ).encode(),
     }
     pytest_lock = f"pytest=={version('pytest')}\n"
